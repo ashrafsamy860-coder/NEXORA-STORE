@@ -1,0 +1,2 @@
+import InfoPage from "@/components/layout/InfoPage"; export const metadata={title:"About NEXORA"};
+export default function Page(){return <InfoPage title="A simpler way to discover." eyebrow="ABOUT NEXORA"><p>NEXORA brings five everyday categories together in one thoughtfully organized shopping experience: fashion, technology, home, beauty and sports.</p><p>This storefront is a demonstration template. Replace this story with your own brand details, sourcing information and company identity before publishing commercially.</p></InfoPage>}

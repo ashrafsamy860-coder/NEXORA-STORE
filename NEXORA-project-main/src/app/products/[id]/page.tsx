@@ -1,0 +1,17 @@
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Star, Truck, ShieldCheck } from "lucide-react";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import AddToCartButton from "@/components/products/AddToCartButton";
+import WishlistButton from "@/components/products/WishlistButton";
+import { getProduct } from "@/lib/api";
+import { formatCategory, getDepartmentForCategory } from "@/lib/departments";
+export const revalidate = 300;
+export default async function ProductDetails({ params }: { params: Promise<{id:string}> }) {
+ const {id} = await params; const product = await getProduct(id); if (!product) notFound();
+ const price = product.price * (1-product.discountPercentage/100);
+ const department = getDepartmentForCategory(product.category);
+ return <><Navbar/><main className="site-container py-10"><Link href="/products" className="mb-8 inline-flex items-center gap-2 text-xs font-semibold text-stone-500 hover:text-[#8b7552]"><ArrowLeft size={15}/> Back to collection</Link><div className="grid gap-10 lg:grid-cols-2 lg:gap-16"><div className="relative aspect-square overflow-hidden rounded-[28px] bg-[#f6f4f8]"><Image src={product.images?.[0] || product.thumbnail} alt={product.title} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-contain p-8"/></div><div className="py-2 lg:py-8"><p className="section-kicker">{department?.name ?? formatCategory(product.category)}</p><h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">{product.title}</h1><div className="mt-4 flex items-center gap-2 text-sm"><span className="flex items-center gap-1 text-amber-500"><Star size={15} fill="currentColor"/>{product.rating.toFixed(1)}</span><span className="text-stone-300">|</span><span className="text-stone-500">{product.stock > 0 ? `${product.stock} available` : "Out of stock"}</span></div><div className="mt-7 flex items-baseline gap-3"><span className="text-3xl font-black">${price.toFixed(2)}</span><span className="text-sm text-stone-400 line-through">${product.price.toFixed(2)}</span>{product.discountPercentage > 0 && <span className="rounded-md bg-[#f3f0e8] px-2 py-1 text-[10px] font-bold text-[#8b7552]">SAVE {Math.round(product.discountPercentage)}%</span>}</div><p className="mt-7 border-t border-stone-100 pt-7 text-sm leading-8 text-stone-500">{product.description}</p><div className="mt-8 flex gap-3"><div className="flex-1"><AddToCartButton product={product}/></div><WishlistButton id={product.id}/></div><div className="mt-9 grid gap-4 border-t border-stone-100 pt-7 sm:grid-cols-2"><div className="flex gap-3"><Truck className="text-[#8b7552]" size={20}/><div><p className="text-xs font-bold">Delivery information</p><p className="mt-1 text-[11px] text-stone-500">Delivery options shown at checkout.</p></div></div><div className="flex gap-3"><ShieldCheck className="text-[#8b7552]" size={20}/><div><p className="text-xs font-bold">Shopping with confidence</p><p className="mt-1 text-[11px] text-stone-500">Product details provided by our demo API.</p></div></div></div>{product.brand && <p className="mt-7 text-xs text-stone-500">Brand: <strong className="text-stone-800">{product.brand}</strong></p>}{department && <Link href={`/departments/${department.slug}`} className="mt-5 inline-flex text-xs font-bold text-[#8b7552]">Explore {department.name} →</Link>}</div></div></main><Footer/></>;
+}

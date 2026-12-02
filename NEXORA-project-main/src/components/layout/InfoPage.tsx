@@ -1,0 +1,2 @@
+import Navbar from "@/components/layout/Navbar"; import Footer from "@/components/layout/Footer";
+export default function InfoPage({title,eyebrow,children}:{title:string;eyebrow?:string;children:React.ReactNode}) { return <><Navbar/><main className="site-container min-h-[550px] py-14 sm:py-20"><div className="mx-auto max-w-3xl"><p className="section-kicker">{eyebrow??"NEXORA · CUSTOMER INFORMATION"}</p><h1 className="section-title mt-3">{title}</h1><div className="mt-8 space-y-5 text-sm leading-7 text-stone-600">{children}</div></div></main><Footer/></> }

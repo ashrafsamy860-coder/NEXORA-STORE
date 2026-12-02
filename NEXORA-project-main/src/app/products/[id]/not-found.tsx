@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function ProductNotFound(){return <main className="grid min-h-[70vh] place-content-center px-6 text-center"><h1 className="text-3xl font-black">Product not found</h1><p className="mt-3 text-sm text-stone-500">This product may have been removed or the link is incorrect.</p><Link href="/products" className="primary-button mx-auto mt-6">Browse products</Link></main>}

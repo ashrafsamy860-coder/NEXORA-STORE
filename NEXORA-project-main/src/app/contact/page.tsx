@@ -1,0 +1,2 @@
+import InfoPage from "@/components/layout/InfoPage"; export const metadata={title:"Contact"};
+export default function Page(){return <InfoPage title="We’re here to help." eyebrow="CONTACT"><p>For questions about products, orders or partnerships, contact our customer care team.</p><p><strong>Email:</strong> hello@example.com</p><p><strong>Hours:</strong> Monday–Friday, 9:00 AM–5:00 PM (replace with your business hours).</p><p>This is placeholder contact information. Update it before launch.</p></InfoPage>}

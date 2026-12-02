@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <main className="grid min-h-screen place-content-center px-6 text-center"><p className="text-6xl font-black text-[#8b7552]">404</p><h1 className="mt-4 text-2xl font-black">This page wandered off.</h1><p className="mt-3 text-sm text-stone-500">The page you are looking for does not exist.</p><Link href="/" className="primary-button mx-auto mt-7">Back to home</Link></main>}
