@@ -1,15 +1,27 @@
+
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 const API = "https://dummyjson.com/products?limit=0";
 
 type ApiProduct = {
-  id: number; title: string; description: string; category: string;
-  price: number; discountPercentage: number; rating: number; stock: number;
-  brand?: string; thumbnail: string; images: string[];
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+  price: number;
+  discountPercentage: number;
+  rating: number;
+  stock: number;
+  brand?: string;
+  thumbnail: string;
+  images: string[];
 };
 
-type SupplementalProduct = Pick<ApiProduct, "category" | "title" | "description" | "price">;
+type SupplementalProduct = Pick<
+  ApiProduct,
+  "category" | "title" | "description" | "price"
+>;
 
 const supplementalProducts: SupplementalProduct[] = [
   { category: "beauty", title: "Daily Glow Face Serum", description: "A lightweight daily serum for a fresh, dewy-looking finish.", price: 18.99 },
@@ -46,60 +58,133 @@ const supplementalProducts: SupplementalProduct[] = [
 
 async function main() {
   if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is missing. Add the PostgreSQL connection string to the Vercel project Environment Variables.");
+    throw new Error(
+      "DATABASE_URL is missing. Add the PostgreSQL connection string to the Vercel project Environment Variables."
+    );
   }
 
   console.log("Importing the demo catalogue from DummyJSON…");
-  const response = await fetch(API, { signal: AbortSignal.timeout(30_000) });
-  if (!response.ok) throw new Error(`Catalogue request failed: ${response.status} ${response.statusText}`);
-  const payload = await response.json() as { products?: ApiProduct[] };
-  if (!Array.isArray(payload.products) || payload.products.length === 0) {
-    throw new Error("DummyJSON returned an empty or invalid product catalogue; refusing to deploy an empty storefront.");
-  }
-  const supplemental = supplementalProducts.map((product, index): ApiProduct => {
-  const categoryProducts = (payload.products ?? []).filter(
-  (item) => item.category === product.category
-);
-    if (categoryProducts.length === 0) {
-      throw new Error(`No image template available for category "${product.category}".`);
-    }
-    const template = categoryProducts[index % categoryProducts.length];
-    return {
-      ...template,
-      ...product,
-      id: 1001 + index,
-      discountPercentage: 0,
-      rating: 4.5,
-      stock: 30,
-      brand: "NEXORA",
-    };
+
+  const response = await fetch(API, {
+    signal: AbortSignal.timeout(30_000),
   });
-  const catalogue = [...payload.products, ...supplemental];
-  for (let offset = 0; offset < catalogue.length; offset += 25) {
-    await Promise.all(catalogue.slice(offset, offset + 25).map((item) =>
-      prisma.product.upsert({
-        where: { id: item.id },
-        update: {
-          title: item.title, description: item.description, category: item.category,
-          price: item.price, discountPercentage: item.discountPercentage,
-          rating: item.rating, stock: item.stock, brand: item.brand,
-          thumbnail: item.thumbnail, images: item.images, isActive: true,
-        },
-        create: {
-          id: item.id, title: item.title, description: item.description,
-          category: item.category, price: item.price,
-          discountPercentage: item.discountPercentage, rating: item.rating,
-          stock: item.stock, brand: item.brand, thumbnail: item.thumbnail,
-          images: item.images,
-        },
-      }),
-    ));
+
+  if (!response.ok) {
+    throw new Error(
+      `Catalogue request failed: ${response.status} ${response.statusText}`
+    );
   }
-  const activeCount = await prisma.product.count({ where: { isActive: true } });
-  if (activeCount === 0) throw new Error("Seed completed but the database still contains no active products.");
-  console.log(`Imported ${payload.products.length} catalogue products and ${supplemental.length} demo additions. Active products in database: ${activeCount}.`);
+
+  const payload: { products?: ApiProduct[] } = await response.json();
+
+  if (!Array.isArray(payload.products) || payload.products.length === 0) {
+    throw new Error(
+      "DummyJSON returned an empty or invalid product catalogue; refusing to deploy an empty storefront."
+    );
+  }
+
+  // Validate products before using them.
+  const products = payload.products;
+
+  // Create supplemental products using existing category images.
+  const supplemental = supplementalProducts.map(
+    (product, index): ApiProduct => {
+      const categoryProducts = products.filter(
+        (item) => item.category === product.category
+      );
+
+      if (categoryProducts.length === 0) {
+        throw new Error(
+          `No image template available for category "${product.category}".`
+        );
+      }
+
+      const template = categoryProducts[index % categoryProducts.length];
+
+      return {
+        ...template,
+        ...product,
+        id: 1001 + index,
+        discountPercentage: 0,
+        rating: 4.5,
+        stock: 30,
+        brand: "NEXORA",
+      };
+    }
+  );
+
+  // Combine original and supplemental products.
+  const catalogue = [...products, ...supplemental];
+
+  console.log(`Preparing ${catalogue.length} products for database...`);
+
+  // Insert or update products in batches.
+  for (let offset = 0; offset < catalogue.length; offset += 25) {
+    const batch = catalogue.slice(offset, offset + 25);
+
+    await Promise.all(
+      batch.map((item) =>
+        prisma.product.upsert({
+          where: {
+            id: item.id,
+          },
+          update: {
+            title: item.title,
+            description: item.description,
+            category: item.category,
+            price: item.price,
+            discountPercentage: item.discountPercentage,
+            rating: item.rating,
+            stock: item.stock,
+            brand: item.brand,
+            thumbnail: item.thumbnail,
+            images: item.images,
+            isActive: true,
+          },
+          create: {
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            category: item.category,
+            price: item.price,
+            discountPercentage: item.discountPercentage,
+            rating: item.rating,
+            stock: item.stock,
+            brand: item.brand,
+            thumbnail: item.thumbnail,
+            images: item.images,
+          },
+        })
+      )
+    );
+
+    console.log(
+      `Imported batch ${Math.floor(offset / 25) + 1}: ${batch.length} products`
+    );
+  }
+
+  const activeCount = await prisma.product.count({
+    where: {
+      isActive: true,
+    },
+  });
+
+  if (activeCount === 0) {
+    throw new Error(
+      "Seed completed but the database still contains no active products."
+    );
+  }
+
+  console.log(
+    `Imported ${products.length} catalogue products and ${supplemental.length} demo additions. Active products in database: ${activeCount}.`
+  );
 }
 
 main()
-  .catch((error) => { console.error(error); process.exitCode = 1; })
-  .finally(async () => { await prisma.$disconnect(); });
+  .catch((error) => {
+    console.error("Database seeding failed:", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
