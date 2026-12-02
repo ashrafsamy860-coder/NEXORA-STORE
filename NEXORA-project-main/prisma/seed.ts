@@ -57,7 +57,9 @@ async function main() {
     throw new Error("DummyJSON returned an empty or invalid product catalogue; refusing to deploy an empty storefront.");
   }
   const supplemental = supplementalProducts.map((product, index): ApiProduct => {
-    const categoryProducts = payload.products.filter((item) => item.category === product.category);
+  const categoryProducts = (payload.products ?? []).filter(
+  (item) => item.category === product.category
+);
     if (categoryProducts.length === 0) {
       throw new Error(`No image template available for category "${product.category}".`);
     }
